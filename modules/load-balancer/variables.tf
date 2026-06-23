@@ -14,13 +14,15 @@ variable "region" {
 }
 
 variable "network" {
-  description = "VPC network self link."
+  description = "VPC network self link (unused for external regional NLB; kept for compatibility)."
   type        = string
+  default     = null
 }
 
 variable "subnet" {
-  description = "Subnet self link for the forwarding rule."
+  description = "Subnet self link (unused for external regional NLB; kept for compatibility)."
   type        = string
+  default     = null
 }
 
 variable "protocol" {

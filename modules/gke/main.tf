@@ -1,6 +1,6 @@
 locals {
   node_pool_name = try(var.node_pool.name, "default-pool")
-  node_location  = coalesce(var.region, var.location)
+  node_location  = var.location
 }
 
 resource "google_container_cluster" "cluster" {
@@ -15,6 +15,14 @@ resource "google_container_cluster" "cluster" {
   subnetwork = var.subnetwork
 
   resource_labels = var.labels
+
+  deletion_protection = var.deletion_protection
+
+  timeouts {
+    create = "60m"
+    update = "60m"
+    delete = "60m"
+  }
 }
 
 resource "google_container_node_pool" "primary" {
@@ -24,6 +32,8 @@ resource "google_container_node_pool" "primary" {
   cluster  = google_container_cluster.cluster.name
 
   node_count = try(var.node_pool.node_count, 1)
+
+  node_locations = try(var.node_pool.node_locations, null)
 
   dynamic "autoscaling" {
     for_each = try(var.node_pool.min_node_count, null) != null && try(var.node_pool.max_node_count, null) != null ? [1] : []
@@ -47,5 +57,11 @@ resource "google_container_node_pool" "primary" {
   management {
     auto_repair  = try(var.node_pool.auto_repair, true)
     auto_upgrade = try(var.node_pool.auto_upgrade, true)
+  }
+
+  timeouts {
+    create = "60m"
+    update = "60m"
+    delete = "60m"
   }
 }

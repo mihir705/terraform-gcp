@@ -1,3 +1,10 @@
+locals {
+  labels = {
+    for k, v in var.labels :
+    lower(replace(k, " ", "_")) => lower(replace(tostring(v), " ", "-"))
+  }
+}
+
 resource "google_storage_bucket" "bucket" {
   name          = var.name
   project       = var.project_id
@@ -50,5 +57,5 @@ resource "google_storage_bucket" "bucket" {
     }
   }
 
-  labels = var.labels
+  labels = local.labels
 }

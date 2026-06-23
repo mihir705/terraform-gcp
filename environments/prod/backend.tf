@@ -1,6 +1,6 @@
 terraform {
   backend "gcs" {
-    bucket = "terraform-state-mycompany"
+    bucket = "tfstate-kubernetes-hardway-439211"
     prefix = "terraform-gcp/prod"
   }
 }

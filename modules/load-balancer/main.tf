@@ -53,7 +53,8 @@ resource "google_compute_region_backend_service" "backend" {
   dynamic "backend" {
     for_each = local.backend_groups
     content {
-      group = backend.value
+      group           = backend.value
+      balancing_mode  = "CONNECTION"
     }
   }
 }
@@ -67,6 +68,4 @@ resource "google_compute_forwarding_rule" "forwarding_rule" {
   backend_service       = google_compute_region_backend_service.backend.id
   ip_protocol           = var.protocol
   ports                 = [tostring(var.port)]
-  network               = var.network
-  subnetwork            = var.subnet
 }

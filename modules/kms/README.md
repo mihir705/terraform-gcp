@@ -1,3 +1,3 @@
 # KMS Module
 
-GCP equivalent of AWS KMS / Azure Key Vault Key.
+Creates Cloud KMS key rings and crypto keys with optional rotation.

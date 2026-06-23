@@ -1,3 +1,3 @@
 # Secret Manager Module
 
-GCP equivalent of AWS Secrets Manager / Azure Key Vault Secret.
+Creates Secret Manager secrets with optional randomly generated values.

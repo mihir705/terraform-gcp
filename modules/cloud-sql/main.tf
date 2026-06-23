@@ -29,6 +29,8 @@ resource "google_sql_database_instance" "instance" {
   }
 
   root_password = local.root_password
+
+  deletion_protection = var.deletion_protection
 }
 
 resource "google_sql_database" "database" {

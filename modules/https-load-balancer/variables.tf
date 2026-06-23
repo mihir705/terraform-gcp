@@ -31,6 +31,18 @@ variable "backend_instance_groups" {
   default     = []
 }
 
+variable "backend_instances" {
+  description = "Compute instance self links used to build a dedicated instance group when backend_instance_groups is empty."
+  type        = list(string)
+  default     = []
+}
+
+variable "backend_bucket" {
+  description = "Backend bucket ID for Cloud CDN static content (mutually exclusive with instance backends)."
+  type        = string
+  default     = null
+}
+
 variable "backend_service" {
   description = "Optional backend service overrides."
   type = object({

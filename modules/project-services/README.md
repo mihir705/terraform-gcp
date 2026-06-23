@@ -1,6 +1,6 @@
 # Project Services Module
 
-Enables Google Cloud APIs on a project. This is the GCP equivalent of bootstrapping a resource group / subscription for Terraform workloads.
+Enables Google Cloud APIs on a project before other modules create resources.
 
 ## Example
 

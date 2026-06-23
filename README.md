@@ -39,33 +39,30 @@ terraform-gcp/
 
 Add more environments by copying `environments/prod` to `environments/dev`, `environments/staging`, etc.
 
-## AWS / Azure to GCP module mapping
+## Modules
 
-| AWS module | Azure module | GCP module |
-|------------|--------------|------------|
-| — | `resource-group` | `project-services` (API enablement on an existing project) |
-| `s3` | `storage-account` | `cloud-storage` |
-| `secrets-manager` | `key-vault-secret` | `secret-manager` |
-| `kms` | `key-vault-key` | `kms` |
-| `lambda` | `function-app` | `cloud-functions` |
-| `cloudfront` | `cdn` | `cloud-cdn` |
-| `vpc` | `vnet` | `vpc` |
-| `alb` | `application-gateway` | `https-load-balancer` |
-| `nlb` | `load-balancer` | `load-balancer` |
-| `security-group` | `nsg` | `firewall` |
-| `codebuild` / `codepipeline` | Azure DevOps / GitHub Actions | Cloud Build (outside this repo) or `artifact-registry` |
-| `iam-policy` / `iam-role` / `iam-user` | `rbac-role` | `iam` |
-| `ec2` | `virtual-machine` | `compute-instance` |
-| `rds` | `postgresql-flexible` | `cloud-sql` |
-| `apigateway` | `api-management` | `api-gateway` |
-| `sns` | `service-bus-topic` | `pubsub-topic` |
-| `sqs` | `service-bus-queue` | `pubsub-subscription` |
-| `eks` | `aks` | `gke` |
-| `ecr` | `container-registry` | `artifact-registry` |
-| `ecs` | `container-apps` | `cloud-run` |
-| `efs` | `storage-share` | `filestore` |
-| `cognito` | Microsoft Entra External ID | Identity Platform / Firebase Auth (not Terraform-managed here) |
-| `msk` | `event-hubs` | `pubsub-topic` + `pubsub-subscription` |
+| Module | Purpose |
+|--------|---------|
+| `project-services` | Enable Google Cloud APIs on a project |
+| `cloud-storage` | GCS buckets with versioning, lifecycle, CORS, optional KMS encryption |
+| `secret-manager` | Secret Manager secrets with optional generated values |
+| `kms` | Cloud KMS key rings and crypto keys |
+| `cloud-functions` | Cloud Functions (2nd gen) |
+| `cloud-cdn` | CDN-enabled backend buckets |
+| `vpc` | VPC networks, subnets, Cloud NAT, default firewall rules |
+| `load-balancer` | Regional external TCP/UDP network load balancer |
+| `https-load-balancer` | Global HTTPS load balancer with managed certificates |
+| `firewall` | VPC firewall rules (ingress/egress) |
+| `artifact-registry` | Artifact Registry repositories |
+| `iam` | Service accounts and project IAM role bindings |
+| `compute-instance` | Compute Engine VMs |
+| `cloud-sql` | Cloud SQL for PostgreSQL |
+| `api-gateway` | API Gateway API, config, and gateway |
+| `pubsub-topic` | Pub/Sub topics |
+| `pubsub-subscription` | Pub/Sub subscriptions |
+| `gke` | GKE clusters and node pools |
+| `cloud-run` | Cloud Run services |
+| `filestore` | Filestore NFS instances |
 
 ## How it works
 

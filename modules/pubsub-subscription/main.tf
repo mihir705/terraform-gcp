@@ -1,8 +1,5 @@
 locals {
-  topic = coalesce(
-    var.topic_id,
-    "projects/${var.project_id}/topics/${var.topic_name}"
-  )
+  topic = var.topic_id != null ? var.topic_id : "projects/${var.project_id}/topics/${var.topic_name}"
 }
 
 check "topic_reference_required" {

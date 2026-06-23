@@ -1,6 +1,6 @@
 # Load Balancer Module
 
-Creates a regional TCP/UDP load balancer with health check and forwarding rule.
+Creates a regional external TCP/UDP network load balancer with health check and forwarding rule. Backends use `balancing_mode = CONNECTION` as required for network load balancers. External forwarding rules do not set `network` or `subnetwork`.
 
 ## Usage
 
@@ -11,9 +11,8 @@ module "load_balancer" {
   project_id        = "my-project"
   name              = "app-lb"
   region            = "us-central1"
-  network           = module.vpc.vpc_self_link
-  subnet            = module.vpc.public_subnet_self_links["public-a"]
   backend_instances = [module.compute_instance.instance_self_link]
+  port              = 80
 }
 ```
 

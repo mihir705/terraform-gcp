@@ -64,3 +64,9 @@ variable "labels" {
   type        = map(string)
   default     = {}
 }
+
+variable "deletion_protection" {
+  description = "When true, Terraform cannot destroy the instance."
+  type        = bool
+  default     = false
+}

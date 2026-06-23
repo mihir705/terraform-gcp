@@ -4,6 +4,8 @@ resource "google_cloud_run_v2_service" "service" {
   location = var.location
   ingress  = var.ingress
 
+  deletion_protection = var.deletion_protection
+
   labels = var.labels
 
   template {

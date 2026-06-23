@@ -81,6 +81,12 @@ module "project_services" {
   services   = try(each.value.services, [])
 }
 
+resource "time_sleep" "wait_for_apis" {
+  depends_on = [module.project_services]
+
+  create_duration = "90s"
+}
+
 module "cloud_storage" {
   source = "../../modules/cloud-storage"
 
@@ -98,6 +104,8 @@ module "cloud_storage" {
   cors                        = try(each.value.cors, [])
   encryption_kms_key_name     = try(each.value.encryption_kms_key_name, null)
   labels                      = merge(var.default_labels, try(each.value.labels, {}))
+
+  depends_on = [time_sleep.wait_for_apis]
 }
 
 module "secret_manager" {
@@ -111,6 +119,8 @@ module "secret_manager" {
   generate_random_password = try(each.value.generate_random_password, null)
   replication_locations    = try(each.value.replication_locations, [])
   labels                   = merge(var.default_labels, try(each.value.labels, {}))
+
+  depends_on = [time_sleep.wait_for_apis]
 }
 
 module "kms" {
@@ -125,6 +135,8 @@ module "kms" {
   purpose         = try(each.value.purpose, "ENCRYPT_DECRYPT")
   rotation_period = try(each.value.rotation_period, "7776000s")
   labels          = merge(var.default_labels, try(each.value.labels, {}))
+
+  depends_on = [time_sleep.wait_for_apis]
 }
 
 module "vpc" {
@@ -144,6 +156,8 @@ module "vpc" {
   create_private_firewall       = try(each.value.create_private_firewall, true)
   public_firewall_source_ranges = try(each.value.public_firewall_source_ranges, ["0.0.0.0/0"])
   labels                        = merge(var.default_labels, try(each.value.labels, {}))
+
+  depends_on = [time_sleep.wait_for_apis]
 }
 
 module "firewall" {
@@ -176,7 +190,10 @@ module "load_balancer" {
   protocol                  = try(each.value.protocol, "TCP")
   port                      = try(each.value.port, 80)
   backend_instance_groups   = try(each.value.backend_instance_groups, [])
-  backend_instances         = try(each.value.backend_instances, [])
+  backend_instances = concat(
+    try(each.value.backend_instances, []),
+    [for k in try(each.value.compute_instance_keys, []) : module.compute_instance[k].instance_self_link]
+  )
   health_check_port         = try(each.value.health_check_port, null)
   labels                    = merge(var.default_labels, try(each.value.labels, {}))
 }
@@ -191,9 +208,19 @@ module "https_load_balancer" {
   region                    = local.resolve_region["https_load_balancers:${each.key}"]
   domains                   = each.value.domains
   backend_port              = try(each.value.backend_port, 80)
-  backend_instance_groups   = try(each.value.backend_instance_groups, [])
+  backend_instance_groups = try(each.value.backend_instance_groups, [])
+  backend_instances = concat(
+    try(each.value.backend_instances, []),
+    [for k in try(each.value.compute_instance_keys, []) : module.compute_instance[k].instance_self_link]
+  )
+  backend_bucket = coalesce(
+    try(each.value.backend_bucket, null),
+    try(module.cloud_cdn[each.value.cloud_cdn_backend_key].backend_bucket_id, null)
+  )
   backend_service           = try(each.value.backend_service, {})
   labels                    = merge(var.default_labels, try(each.value.labels, {}))
+
+  depends_on = [module.cloud_cdn, module.compute_instance]
 }
 
 module "cloud_functions" {
@@ -214,6 +241,8 @@ module "cloud_functions" {
     try(module.iam[each.value.service_account_key].service_account_email, null)
   )
   labels = merge(var.default_labels, try(each.value.labels, {}))
+
+  depends_on = [time_sleep.wait_for_apis, module.cloud_storage]
 }
 
 module "cloud_cdn" {
@@ -240,6 +269,8 @@ module "artifact_registry" {
   repository_id = each.value.repository_id
   format       = try(each.value.format, "DOCKER")
   labels       = merge(var.default_labels, try(each.value.labels, {}))
+
+  depends_on = [time_sleep.wait_for_apis]
 }
 
 module "iam" {
@@ -286,14 +317,16 @@ module "cloud_sql" {
   tier              = try(each.value.tier, "db-f1-micro")
   database_version  = try(each.value.database_version, "POSTGRES_15")
   disk_size         = try(each.value.disk_size, 10)
-  private_network   = coalesce(
-    try(each.value.private_network, null),
-    try(module.vpc[each.value.vpc_key].vpc_self_link, null)
+  private_network = try(each.value.private_network, null) != null ? each.value.private_network : (
+    try(each.value.vpc_key, null) != null ? module.vpc[each.value.vpc_key].vpc_self_link : null
   )
   database_name     = try(each.value.database_name, null)
   generate_password = try(each.value.generate_password, null)
   root_password     = try(each.value.root_password, null)
+  deletion_protection = try(each.value.deletion_protection, false)
   labels            = merge(var.default_labels, try(each.value.labels, {}))
+
+  depends_on = [time_sleep.wait_for_apis]
 }
 
 module "api_gateway" {
@@ -304,9 +337,15 @@ module "api_gateway" {
   project_id   = local.resolve_project_id["api_gateways:${each.key}"]
   api_id       = each.value.api_id
   gateway_id   = each.value.gateway_id
-  region       = local.resolve_region["api_gateways:${each.key}"]
-  openapi_spec = try(each.value.openapi_spec, null)
-  labels       = merge(var.default_labels, try(each.value.labels, {}))
+  region          = local.resolve_region["api_gateways:${each.key}"]
+  openapi_spec    = try(each.value.openapi_spec, null)
+  backend_address = coalesce(
+    try(each.value.backend_address, null),
+    try(module.cloud_run[each.value.cloud_run_service_key].service_uri, null)
+  )
+  labels = merge(var.default_labels, try(each.value.labels, {}))
+
+  depends_on = [time_sleep.wait_for_apis, module.cloud_run]
 }
 
 module "pubsub_topic" {
@@ -318,6 +357,8 @@ module "pubsub_topic" {
   name                       = each.value.name
   message_retention_duration = try(each.value.message_retention_duration, null)
   labels                     = merge(var.default_labels, try(each.value.labels, {}))
+
+  depends_on = [time_sleep.wait_for_apis]
 }
 
 module "pubsub_subscription" {
@@ -331,7 +372,10 @@ module "pubsub_subscription" {
     try(each.value.topic_id, null),
     try(module.pubsub_topic[each.value.topic_key].topic_id, null)
   )
-  topic_name           = try(each.value.topic_name, null)
+  topic_name = coalesce(
+    try(each.value.topic_name, null),
+    try(each.value.topic_key, null) != null ? try(module.pubsub_topic[each.value.topic_key].topic_name, null) : null
+  )
   ack_deadline_seconds = try(each.value.ack_deadline_seconds, 20)
   labels               = merge(var.default_labels, try(each.value.labels, {}))
 
@@ -351,7 +395,10 @@ module "gke" {
   subnetwork         = local.gke_subnetwork_self_links[each.key]
   initial_node_count = try(each.value.initial_node_count, 1)
   node_pool          = try(each.value.node_pool, {})
+  deletion_protection = try(each.value.deletion_protection, false)
   labels             = merge(var.default_labels, try(each.value.labels, {}))
+
+  depends_on = [time_sleep.wait_for_apis, module.vpc]
 }
 
 module "cloud_run" {
@@ -364,9 +411,12 @@ module "cloud_run" {
   location       = local.resolve_region["cloud_run_services:${each.key}"]
   image          = each.value.image
   env            = try(each.value.env, {})
-  ingress        = try(each.value.ingress, "INGRESS_TRAFFIC_ALL")
-  vpc_connector  = try(each.value.vpc_connector, null)
-  labels         = merge(var.default_labels, try(each.value.labels, {}))
+  ingress           = try(each.value.ingress, "INGRESS_TRAFFIC_ALL")
+  vpc_connector     = try(each.value.vpc_connector, null)
+  deletion_protection = try(each.value.deletion_protection, false)
+  labels            = merge(var.default_labels, try(each.value.labels, {}))
+
+  depends_on = [time_sleep.wait_for_apis]
 }
 
 module "filestore" {
@@ -376,10 +426,12 @@ module "filestore" {
 
   project_id        = local.resolve_project_id["filestore_instances:${each.key}"]
   name              = each.value.name
-  location          = local.resolve_region["filestore_instances:${each.key}"]
+  location          = coalesce(try(each.value.location, null), local.resolve_region["filestore_instances:${each.key}"])
   tier              = try(each.value.tier, "STANDARD")
   capacity_gb       = try(each.value.capacity_gb, 1024)
   network           = coalesce(try(each.value.network, null), try(module.vpc[each.value.vpc_key].vpc_name, null))
   reserved_ip_range = each.value.reserved_ip_range
   labels            = merge(var.default_labels, try(each.value.labels, {}))
+
+  depends_on = [time_sleep.wait_for_apis, module.vpc]
 }

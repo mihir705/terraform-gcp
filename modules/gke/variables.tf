@@ -50,6 +50,7 @@ variable "node_pool" {
     auto_upgrade       = optional(bool, true)
     min_node_count     = optional(number)
     max_node_count     = optional(number)
+    node_locations     = optional(list(string))
   })
   default = {}
 }
@@ -58,4 +59,10 @@ variable "labels" {
   description = "Labels applied to supported resources."
   type        = map(string)
   default     = {}
+}
+
+variable "deletion_protection" {
+  description = "When true, Terraform cannot destroy the cluster."
+  type        = bool
+  default     = false
 }

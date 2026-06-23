@@ -24,6 +24,12 @@ variable "openapi_spec" {
   default     = null
 }
 
+variable "backend_address" {
+  description = "Backend URL for the placeholder OpenAPI spec (e.g. Cloud Run service URI)."
+  type        = string
+  default     = null
+}
+
 variable "labels" {
   description = "Labels applied to supported resources."
   type        = map(string)
